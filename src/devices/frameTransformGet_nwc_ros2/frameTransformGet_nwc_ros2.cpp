@@ -4,6 +4,7 @@
  */
 
 #include "frameTransformGet_nwc_ros2.h"
+#include <yarp/conf/version.h>
 #include <yarp/os/Log.h>
 #include <yarp/os/LogComponent.h>
 #include <yarp/os/LogStream.h>
@@ -96,9 +97,15 @@ void FrameTransformGet_nwc_ros2::frameTransformStaticGet_callback(const tf2_msgs
 
 void FrameTransformGet_nwc_ros2::ros2TransformToYARP(const geometry_msgs::msg::TransformStamped& input, yarp::math::FrameTransform& output, bool isStatic)
 {
+#if YARP_VERSION_COMPARE(>=, 4, 1, 0)
+    output.translation.t_x = input.transform.translation.x;
+    output.translation.t_y = input.transform.translation.y;
+    output.translation.t_z = input.transform.translation.z;
+#else
     output.translation.tX = input.transform.translation.x;
     output.translation.tY = input.transform.translation.y;
     output.translation.tZ = input.transform.translation.z;
+#endif
 
     output.rotation.w() = input.transform.rotation.w;
     output.rotation.x() = input.transform.rotation.x;

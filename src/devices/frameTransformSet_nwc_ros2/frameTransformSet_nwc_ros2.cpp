@@ -4,6 +4,7 @@
  */
 
 #include "frameTransformSet_nwc_ros2.h"
+#include <yarp/conf/version.h>
 #include <yarp/os/Log.h>
 #include <yarp/os/LogComponent.h>
 #include <yarp/os/LogStream.h>
@@ -123,9 +124,15 @@ void FrameTransformSet_nwc_ros2::yarpTransformToROS2Transform(const yarp::math::
     geometry_msgs::msg::Vector3 tempTransl;
     geometry_msgs::msg::Quaternion tempRotation;
 
+#if YARP_VERSION_COMPARE(>=, 4, 1, 0)
+    tempTransl.x = input.translation.t_x;
+    tempTransl.y = input.translation.t_y;
+    tempTransl.z = input.translation.t_z;
+#else
     tempTransl.x = input.translation.tX;
     tempTransl.y = input.translation.tY;
     tempTransl.z = input.translation.tZ;
+#endif
 
     tempRotation.w = input.rotation.w();
     tempRotation.x = input.rotation.x();

@@ -5,6 +5,8 @@
 
 #include "RgbdToPointCloudSensor_nws_ros2.h"
 
+#include <yarp/conf/version.h>
+
 #include <yarp/os/LogComponent.h>
 #include <yarp/os/LogStream.h>
 
@@ -167,7 +169,11 @@ bool RgbdToPointCloudSensor_nws_ros2::writeData()
 
     static Stamp oldColorStamp = Stamp(0, 0);
     static Stamp oldDepthStamp = Stamp(0, 0);
+#if YARP_VERSION_COMPARE(>=, 4, 1, 0)
+    yarp::sig::IntrinsicParams propIntrinsic;
+#else
     yarp::os::Property propIntrinsic;
+#endif
     bool rgb_data_ok = true;
     bool depth_data_ok = true;
     bool intrinsic_ok = false;
@@ -190,14 +196,17 @@ bool RgbdToPointCloudSensor_nws_ros2::writeData()
     if (rgb_data_ok && m_rosPublisher_pointCloud2->get_subscription_count() > 0) {
         if (depth_data_ok) {
             if (intrinsic_ok) {
-                yarp::sig::IntrinsicParams intrinsics(propIntrinsic);
                 yarp::sig::ImageOf<yarp::sig::PixelRgb> colorImagePixelRGB;
                 colorImagePixelRGB.setExternal(colorImage.getRawImage(), colorImage.width(), colorImage.height());
                 // create point cloud in yarp format
                 yarp::sig::PointCloud<yarp::sig::DataXYZRGBA> yarpCloud = yarp::sig::utils::depthRgbToPC<yarp::sig::DataXYZRGBA,
                                                                                                          yarp::sig::PixelRgb>(depthImage,
                                                                                                                               colorImagePixelRGB,
-                                                                                                                              intrinsics,
+#if YARP_VERSION_COMPARE(>=, 4, 1, 0)
+                                                                                                                              propIntrinsic,
+#else
+                                                                                                                              yarp::sig::IntrinsicParams(propIntrinsic),
+#endif
                                                                                                                               yarp::sig::utils::OrganizationType::Unorganized);
                 sensor_msgs::msg::PointCloud2 pc2Ros;
 

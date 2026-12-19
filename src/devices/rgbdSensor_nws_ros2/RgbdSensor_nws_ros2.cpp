@@ -5,6 +5,7 @@
 
 #include "RgbdSensor_nws_ros2.h"
 
+#include <yarp/conf/version.h>
 #include <yarp/os/LogComponent.h>
 #include <yarp/os/LogStream.h>
 
@@ -72,6 +73,19 @@ std::string yarp2RosPixelCode(int code)
     }
 }
 
+#if YARP_VERSION_COMPARE(<, 4, 1, 0)
+template <class T>
+struct param
+{
+    param(T& inVar, std::string inName)
+    {
+        var = &inVar;
+        parname = inName;
+    }
+    T* var;
+    std::string parname;
+};
+#endif
 } // namespace
 
 
@@ -240,22 +254,16 @@ bool RgbdSensor_nws_ros2::setCamInfo(sensor_msgs::msg::CameraInfo& cameraInfo,
                                      const std::string& frame_id,
                                      const SensorType& sensorType)
 {
-    double phyF = 0.0;
-    double fx = 0.0;
-    double fy = 0.0;
-    double cx = 0.0;
-    double cy = 0.0;
-    double k1 = 0.0;
-    double k2 = 0.0;
-    double t1 = 0.0;
-    double t2 = 0.0;
-    double k3 = 0.0;
-
-    std::string                  distModel;
     std::string currentSensor;
-    yarp::os::Property                camData;
-    std::vector<param<double> >  parVector;
-    bool                    ok;
+#if YARP_VERSION_COMPARE(>=, 4, 1, 0)
+    yarp::sig::CameraDistortionType distModel;
+    yarp::sig::IntrinsicParams camData;
+#else
+    std::string distModel;
+    yarp::os::Property camData;
+    std::vector<param<double>> parVector;
+#endif
+    bool ok;
 
     currentSensor = sensorType == COLOR_SENSOR ? "Rgb" : "Depth";
     ok            = sensorType == COLOR_SENSOR ? sensor_p->getRgbIntrinsicParam(camData) : sensor_p->getDepthIntrinsicParam(camData);
@@ -266,13 +274,27 @@ bool RgbdSensor_nws_ros2::setCamInfo(sensor_msgs::msg::CameraInfo& cameraInfo,
         return false;
     }
 
-    if(!camData.check("distortionModel"))
+#if YARP_VERSION_COMPARE(>=, 4, 1, 0)
+    distModel = camData.distortionModel.type;
+#else
+    if (!camData.check("distortionModel"))
     {
         yCWarning(RGBDSENSOR_NWS_ROS2) << "Missing distortion model";
         return false;
     }
 
     distModel = camData.find("distortionModel").asString();
+
+    double phyF = 0.0;
+    double fx = 0.0;
+    double fy = 0.0;
+    double cx = 0.0;
+    double cy = 0.0;
+    double k1 = 0.0;
+    double k2 = 0.0;
+    double t1 = 0.0;
+    double t2 = 0.0;
+    double k3 = 0.0;
 
     parVector.emplace_back(phyF,"physFocalLength");
     parVector.emplace_back(fx,"focalLengthX");
@@ -296,12 +318,24 @@ bool RgbdSensor_nws_ros2::setCamInfo(sensor_msgs::msg::CameraInfo& cameraInfo,
         }
         *(par.var) = camData.find(par.parname).asFloat64();
     }
+#endif
 
     cameraInfo.header.frame_id      = frame_id;
     cameraInfo.width                = sensorType == COLOR_SENSOR ? sensor_p->getRgbWidth() : sensor_p->getDepthWidth();
     cameraInfo.height               = sensorType == COLOR_SENSOR ? sensor_p->getRgbHeight() : sensor_p->getDepthHeight();
     cameraInfo.distortion_model     = distModel;
 
+#if YARP_VERSION_COMPARE(>=, 4, 1, 0)
+    if (distModel != yarp::sig::CameraDistortionType::YARP_DISTORTION_NONE)
+    {
+        cameraInfo.d.resize(5);
+        cameraInfo.d[0] = camData.distortionModel.k1;
+        cameraInfo.d[1] = camData.distortionModel.k2;
+        cameraInfo.d[2] = camData.distortionModel.t1;
+        cameraInfo.d[3] = camData.distortionModel.t2;
+        cameraInfo.d[4] = camData.distortionModel.k3;
+    }
+#else
     if (distModel != "none")
     {
         cameraInfo.d.resize(5);
@@ -311,10 +345,17 @@ bool RgbdSensor_nws_ros2::setCamInfo(sensor_msgs::msg::CameraInfo& cameraInfo,
         cameraInfo.d[3] = t2;
         cameraInfo.d[4] = k3;
     }
+#endif
 
-    cameraInfo.k[0]  = fx;       cameraInfo.k[1] = 0;        cameraInfo.k[2] = cx;
-    cameraInfo.k[3]  = 0;        cameraInfo.k[4] = fy;       cameraInfo.k[5] = cy;
-    cameraInfo.k[6]  = 0;        cameraInfo.k[7] = 0;        cameraInfo.k[8] = 1;
+#if YARP_VERSION_COMPARE(>=, 4, 1, 0)
+    cameraInfo.k[0] = camData.focalLengthX; cameraInfo.k[1] = 0;                    cameraInfo.k[2] = camData.principalPointX;
+    cameraInfo.k[3] = 0;                    cameraInfo.k[4] = camData.focalLengthY; cameraInfo.k[5] = camData.principalPointY;
+    cameraInfo.k[6] = 0;                    cameraInfo.k[7] = 0;                    cameraInfo.k[8] = 1;
+#else
+    cameraInfo.k[0] = fx; cameraInfo.k[1] = 0;  cameraInfo.k[2] = cx;
+    cameraInfo.k[3] = 0;  cameraInfo.k[4] = fy; cameraInfo.k[5] = cy;
+    cameraInfo.k[6] = 0;  cameraInfo.k[7] = 0;  cameraInfo.k[8] = 1;
+#endif
 
     /*
      * ROS documentation on cameraInfo message:
@@ -325,13 +366,19 @@ bool RgbdSensor_nws_ros2::setCamInfo(sensor_msgs::msg::CameraInfo& cameraInfo,
      * useless in our case, it will be an identity matrix
      */
 
-    cameraInfo.r[0]  = 1;        cameraInfo.r[1] = 0;        cameraInfo.r[2] = 0;
-    cameraInfo.r[3]  = 0;        cameraInfo.r[4] = 1;        cameraInfo.r[5] = 0;
-    cameraInfo.r[6]  = 0;        cameraInfo.r[7] = 0;        cameraInfo.r[8] = 1;
+    cameraInfo.r[0] = 1;        cameraInfo.r[1] = 0;        cameraInfo.r[2] = 0;
+    cameraInfo.r[3] = 0;        cameraInfo.r[4] = 1;        cameraInfo.r[5] = 0;
+    cameraInfo.r[6] = 0;        cameraInfo.r[7] = 0;        cameraInfo.r[8] = 1;
 
-    cameraInfo.p[0]  = fx;      cameraInfo.p[1] = 0;    cameraInfo.p[2]  = cx;  cameraInfo.p[3]  = 0;
-    cameraInfo.p[4]  = 0;       cameraInfo.p[5] = fy;   cameraInfo.p[6]  = cy;  cameraInfo.p[7]  = 0;
-    cameraInfo.p[8]  = 0;       cameraInfo.p[9] = 0;    cameraInfo.p[10] = 1;   cameraInfo.p[11] = 0;
+#if YARP_VERSION_COMPARE(>=, 4, 1, 0)
+    cameraInfo.p[0] = camData.focalLengthX; cameraInfo.p[1] = 0;                    cameraInfo.p[2]  = camData.principalPointX; cameraInfo.p[3]  = 0;
+    cameraInfo.p[4] = 0;                    cameraInfo.p[5] = camData.focalLengthY; cameraInfo.p[6]  = camData.principalPointY; cameraInfo.p[7]  = 0;
+    cameraInfo.p[8] = 0;                    cameraInfo.p[9] = 0;                    cameraInfo.p[10] = 1;                       cameraInfo.p[11] = 0;
+#else
+    cameraInfo.p[0] = fx; cameraInfo.p[1] = 0;  cameraInfo.p[2]  = cx; cameraInfo.p[3]  = 0;
+    cameraInfo.p[4] = 0;  cameraInfo.p[5] = fy; cameraInfo.p[6]  = cy; cameraInfo.p[7]  = 0;
+    cameraInfo.p[8] = 0;  cameraInfo.p[9] = 0;  cameraInfo.p[10] = 1;  cameraInfo.p[11] = 0;
+#endif
 
     cameraInfo.binning_x  = cameraInfo.binning_y = 0;
     cameraInfo.roi.height = cameraInfo.roi.width = cameraInfo.roi.x_offset = cameraInfo.roi.y_offset = 0;

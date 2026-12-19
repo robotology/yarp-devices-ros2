@@ -5,6 +5,7 @@
 
 #include "FrameGrabber_nws_ros2.h"
 
+#include <yarp/conf/version.h>
 #include <yarp/os/LogComponent.h>
 #include <yarp/os/LogStream.h>
 #include <yarp/dev/PolyDriver.h>
@@ -224,6 +225,7 @@ void FrameGrabber_nws_ros2::run()
     }
 }
 
+#if YARP_VERSION_COMPARE(<, 4, 1, 0)
 namespace {
 template <class T>
 struct param
@@ -237,26 +239,39 @@ struct param
     std::string     parname;
 };
 } // namespace
+#endif
 
 bool FrameGrabber_nws_ros2::setCamInfo(sensor_msgs::msg::CameraInfo& cameraInfo)
 {
+#if YARP_VERSION_COMPARE(>=, 4, 1, 0)
+    yarp::sig::IntrinsicParams camData;
+#else
     yarp::os::Property camData;
+#endif
     if (!iRgbVisualParams->getRgbIntrinsicParam(camData)) {
         yCErrorThreadOnce(FRAMEGRABBER_NWS_ROS2) << "Unable to get intrinsic param from rgb sensor!";
         return false;
     }
 
+#if YARP_VERSION_COMPARE(<, 4, 1, 0)
     if (!camData.check("distortionModel")) {
         yCWarning(FRAMEGRABBER_NWS_ROS2) << "Missing distortion model";
         return false;
     }
+#endif
 
+#if YARP_VERSION_COMPARE(>=, 4, 1, 0)
+    yarp::sig::CameraDistortionType distModel = camData.distortionModel.type;
+    if (distModel != yarp::sig::CameraDistortionType::YARP_PLUMB_BOB) {
+#else
     std::string distModel = camData.find("distortionModel").asString();
     if (distModel != "plumb_bob") {
+#endif
         yCError(FRAMEGRABBER_NWS_ROS2) << "Distortion model not supported";
         return false;
     }
 
+#if YARP_VERSION_COMPARE(<, 4, 1, 0)
     double phyF = 0.0;
     double fx = 0.0;
     double fy = 0.0;
@@ -287,6 +302,7 @@ bool FrameGrabber_nws_ros2::setCamInfo(sensor_msgs::msg::CameraInfo& cameraInfo)
         }
         *(par.var) = camData.find(par.parname).asFloat64();
     }
+#endif
 
     cameraInfo.header.frame_id      = m_frame_id;
 //     cameraInfo.header.stamp.sec     = static_cast<int>(m_stamp.getTime()); // FIXME
@@ -296,15 +312,29 @@ bool FrameGrabber_nws_ros2::setCamInfo(sensor_msgs::msg::CameraInfo& cameraInfo)
     cameraInfo.distortion_model     = distModel;
 
     cameraInfo.d.resize(5);
+#if YARP_VERSION_COMPARE(>=, 4, 1, 0)
+    cameraInfo.d[0] = camData.distortionModel.k1;
+    cameraInfo.d[1] = camData.distortionModel.k2;
+    cameraInfo.d[2] = camData.distortionModel.t1;
+    cameraInfo.d[3] = camData.distortionModel.t2;
+    cameraInfo.d[4] = camData.distortionModel.k3;
+#else
     cameraInfo.d[0] = k1;
     cameraInfo.d[1] = k2;
     cameraInfo.d[2] = t1;
     cameraInfo.d[3] = t2;
     cameraInfo.d[4] = k3;
+#endif
 
-    cameraInfo.k[0]  = fx;       cameraInfo.k[1] = 0;        cameraInfo.k[2] = cx;
-    cameraInfo.k[3]  = 0;        cameraInfo.k[4] = fy;       cameraInfo.k[5] = cy;
-    cameraInfo.k[6]  = 0;        cameraInfo.k[7] = 0;        cameraInfo.k[8] = 1;
+#if YARP_VERSION_COMPARE(>=, 4, 1, 0)
+    cameraInfo.k[0] = camData.focalLengthX; cameraInfo.k[1] = 0;                    cameraInfo.k[2] = camData.principalPointX;
+    cameraInfo.k[3] = 0;                    cameraInfo.k[4] = camData.focalLengthY; cameraInfo.k[5] = camData.principalPointY;
+    cameraInfo.k[6] = 0;                    cameraInfo.k[7] = 0;                    cameraInfo.k[8] = 1;
+#else
+    cameraInfo.k[0] = fx;       cameraInfo.k[1] = 0;        cameraInfo.k[2] = cx;
+    cameraInfo.k[3] = 0;        cameraInfo.k[4] = fy;       cameraInfo.k[5] = cy;
+    cameraInfo.k[6] = 0;        cameraInfo.k[7] = 0;        cameraInfo.k[8] = 1;
+#endif
 
     /*
      * ROS documentation on cameraInfo message:
@@ -315,13 +345,19 @@ bool FrameGrabber_nws_ros2::setCamInfo(sensor_msgs::msg::CameraInfo& cameraInfo)
      * useless in our case, it will be an identity matrix
      */
 
-    cameraInfo.r[0]  = 1;        cameraInfo.r[1] = 0;        cameraInfo.r[2] = 0;
-    cameraInfo.r[3]  = 0;        cameraInfo.r[4] = 1;        cameraInfo.r[5] = 0;
-    cameraInfo.r[6]  = 0;        cameraInfo.r[7] = 0;        cameraInfo.r[8] = 1;
+    cameraInfo.r[0] = 1;        cameraInfo.r[1] = 0;        cameraInfo.r[2] = 0;
+    cameraInfo.r[3] = 0;        cameraInfo.r[4] = 1;        cameraInfo.r[5] = 0;
+    cameraInfo.r[6] = 0;        cameraInfo.r[7] = 0;        cameraInfo.r[8] = 1;
 
-    cameraInfo.p[0]  = fx;      cameraInfo.p[1] = 0;    cameraInfo.p[2]  = cx;  cameraInfo.p[3]  = 0;
-    cameraInfo.p[4]  = 0;       cameraInfo.p[5] = fy;   cameraInfo.p[6]  = cy;  cameraInfo.p[7]  = 0;
-    cameraInfo.p[8]  = 0;       cameraInfo.p[9] = 0;    cameraInfo.p[10] = 1;   cameraInfo.p[11] = 0;
+#if YARP_VERSION_COMPARE(>=, 4, 1, 0)
+    cameraInfo.p[0] = camData.focalLengthX; cameraInfo.p[1] = 0;                    cameraInfo.p[2]  = camData.principalPointX; cameraInfo.p[3]  = 0;
+    cameraInfo.p[4] = 0;                    cameraInfo.p[5] = camData.focalLengthY; cameraInfo.p[6]  = camData.principalPointY; cameraInfo.p[7]  = 0;
+    cameraInfo.p[8] = 0;                    cameraInfo.p[9] = 0;                    cameraInfo.p[10] = 1;                       cameraInfo.p[11] = 0;
+#else
+    cameraInfo.p[0] = fx;      cameraInfo.p[1] = 0;    cameraInfo.p[2]  = cx;  cameraInfo.p[3]  = 0;
+    cameraInfo.p[4] = 0;       cameraInfo.p[5] = fy;   cameraInfo.p[6]  = cy;  cameraInfo.p[7]  = 0;
+    cameraInfo.p[8] = 0;       cameraInfo.p[9] = 0;    cameraInfo.p[10] = 1;   cameraInfo.p[11] = 0;
+#endif
 
     cameraInfo.binning_x  = cameraInfo.binning_y = 0;
     cameraInfo.roi.height = cameraInfo.roi.width = cameraInfo.roi.x_offset = cameraInfo.roi.y_offset = 0;

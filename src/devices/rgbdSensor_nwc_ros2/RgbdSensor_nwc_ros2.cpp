@@ -145,15 +145,11 @@ void RgbdSensor_nwc_ros2::saveIntrinsics(sensor_msgs::msg::CameraInfo::SharedPtr
     // distortion model
     if (msg->distortion_model=="plumb_bob")
     {
-        if (params.distortionModel.k1 == 0 &&
-        params.distortionModel.k2 == 0 &&
-        params.distortionModel.k3 == 0 &&
-        params.distortionModel.t1 == 0 &&
-        params.distortionModel.t2 == 0)
-        {
-            params.distortionModel.type = yarp::sig::YarpDistortion::YARP_DISTORTION_NONE;
-        }
+#if YARP_VERSION_COMPARE(>=, 4, 1, 0)
+        params.distortionModel.type = yarp::sig::CameraDistortionType::YARP_PLUMB_BOB;
+#else
         params.distortionModel.type = yarp::sig::YarpDistortion::YARP_PLUMB_BOB;
+#endif
         params.distortionModel.k1 = msg->d[0];
         params.distortionModel.k2 = msg->d[1];
         params.distortionModel.t1 = msg->d[2];
@@ -163,7 +159,11 @@ void RgbdSensor_nwc_ros2::saveIntrinsics(sensor_msgs::msg::CameraInfo::SharedPtr
     else
     {
         yCError(RGBDSENSOR_NWC_ROS2) << "Unsupported distortion model";
+#if YARP_VERSION_COMPARE(>=, 4, 1, 0)
+        params.distortionModel.type = yarp::sig::CameraDistortionType::YARP_UNSUPPORTED;
+#else
         params.distortionModel.type = yarp::sig::YarpDistortion::YARP_UNSUPPORTED;
+#endif
     }
 }
 
@@ -271,12 +271,20 @@ yarp::dev::ReturnValue RgbdSensor_nwc_ros2::setRgbMirroring(bool mirror)
     return ReturnValue::return_code::return_value_error_not_implemented_by_device;
 }
 
+#if YARP_VERSION_COMPARE(>=, 4, 1, 0)
+yarp::dev::ReturnValue RgbdSensor_nwc_ros2::getRgbIntrinsicParam(yarp::sig::IntrinsicParams& intrinsic)
+#else
 yarp::dev::ReturnValue RgbdSensor_nwc_ros2::getRgbIntrinsicParam(yarp::os::Property& intrinsic)
+#endif
 {
     if (m_rgb_stamp_valid)
     {
+#if YARP_VERSION_COMPARE(>=, 4, 1, 0)
+        intrinsic = m_rgb_params;
+#else
         intrinsic.clear();
         m_rgb_params.toProperty(intrinsic);
+#endif
         return ReturnValue_ok;
     }
     return ReturnValue::return_code::return_value_error_not_ready;
@@ -308,12 +316,20 @@ yarp::dev::ReturnValue RgbdSensor_nwc_ros2::getDepthFOV(double& horizontalFov, d
     return ReturnValue_ok;
 }
 
+#if YARP_VERSION_COMPARE(>=, 4, 1, 0)
+yarp::dev::ReturnValue RgbdSensor_nwc_ros2::getDepthIntrinsicParam(yarp::sig::IntrinsicParams& intrinsic)
+#else
 yarp::dev::ReturnValue RgbdSensor_nwc_ros2::getDepthIntrinsicParam(yarp::os::Property& intrinsic)
+#endif
 {
     if(m_depth_stamp_valid)
     {
+#if YARP_VERSION_COMPARE(>=, 4, 1, 0)
+        intrinsic = m_depth_params;
+#else
         intrinsic.clear();
         m_depth_params.toProperty(intrinsic);
+#endif
         return ReturnValue_ok;
     }
     return ReturnValue::return_code::return_value_error_not_ready;

@@ -8,8 +8,7 @@
 
 #include "GenericSensor_nwc_ros2.h"
 #include <sensor_msgs/msg/imu.hpp>
-#include <tf2/LinearMath/Quaternion.h>
-#include <tf2/LinearMath/Matrix3x3.h>
+#include <yarp/conf/version.h>
 
 /**
  * @ingroup dev_impl_nwc_ros2
@@ -41,25 +40,49 @@ protected:
     void subscription_callback(const std::shared_ptr<sensor_msgs::msg::Imu> msg) override;
 public:
     /* IThreeAxisLinearAccelerometers methods */
+#if YARP_VERSION_COMPARE(>=, 4, 1, 0)
+    yarp::dev::ReturnValue getNrOfThreeAxisLinearAccelerometers(std::size_t & num) const override;
+    yarp::dev::MAS_status getThreeAxisLinearAccelerometerStatus(std::size_t sens_index) const override;
+    yarp::dev::ReturnValue getThreeAxisLinearAccelerometerName(std::size_t sens_index, std::string & name) const override;
+    yarp::dev::ReturnValue getThreeAxisLinearAccelerometerFrameName(std::size_t sens_index, std::string & frameName) const override;
+    yarp::dev::ReturnValue getThreeAxisLinearAccelerometerMeasure(std::size_t sens_index, yarp::sig::Vector & out, double & timestamp) const override;
+#else
     size_t getNrOfThreeAxisLinearAccelerometers() const override;
     yarp::dev::MAS_status getThreeAxisLinearAccelerometerStatus(size_t sens_index) const override;
     bool getThreeAxisLinearAccelerometerName(size_t sens_index, std::string &name) const override;
     bool getThreeAxisLinearAccelerometerFrameName(size_t sens_index, std::string &frameName) const override;
     bool getThreeAxisLinearAccelerometerMeasure(size_t sens_index, yarp::sig::Vector& out, double& timestamp) const override;
+#endif
 
     /* IThreeAxisGyroscopes methods */
+#if YARP_VERSION_COMPARE(>=, 4, 1, 0)
+    yarp::dev::ReturnValue getNrOfThreeAxisGyroscopes(std::size_t & num) const override;
+    yarp::dev::MAS_status getThreeAxisGyroscopeStatus(std::size_t sens_index) const override;
+    yarp::dev::ReturnValue getThreeAxisGyroscopeName(std::size_t sens_index, std::string & name) const override;
+    yarp::dev::ReturnValue getThreeAxisGyroscopeFrameName(std::size_t sens_index, std::string & frameName) const override;
+    yarp::dev::ReturnValue getThreeAxisGyroscopeMeasure(std::size_t sens_index, yarp::sig::Vector & out, double & timestamp) const override;
+#else
     size_t getNrOfThreeAxisGyroscopes() const override;
     yarp::dev::MAS_status getThreeAxisGyroscopeStatus(size_t sens_index) const override;
     bool getThreeAxisGyroscopeName(size_t sens_index, std::string &name) const override;
     bool getThreeAxisGyroscopeFrameName(size_t sens_index, std::string &frameName) const override;
     bool getThreeAxisGyroscopeMeasure(size_t sens_index, yarp::sig::Vector& out, double& timestamp) const override;
+#endif
 
     /* IOrientationSensors methods */
+#if YARP_VERSION_COMPARE(>=, 4, 1, 0)
+    yarp::dev::ReturnValue getNrOfOrientationSensors(std::size_t & num) const override;
+    yarp::dev::MAS_status getOrientationSensorStatus(std::size_t sens_index) const override;
+    yarp::dev::ReturnValue getOrientationSensorName(std::size_t sens_index, std::string & name) const override;
+    yarp::dev::ReturnValue getOrientationSensorFrameName(std::size_t sens_index, std::string & frameName) const override;
+    yarp::dev::ReturnValue getOrientationSensorMeasureAsRollPitchYaw(std::size_t sens_index, yarp::sig::Vector & rpy, double & timestamp) const override;
+#else
     size_t getNrOfOrientationSensors() const override;
     yarp::dev::MAS_status getOrientationSensorStatus(size_t sens_index) const override;
     bool getOrientationSensorName(size_t sens_index, std::string &name) const override;
     bool getOrientationSensorFrameName(size_t sens_index, std::string &frameName) const override;
     bool getOrientationSensorMeasureAsRollPitchYaw(size_t sens_index, yarp::sig::Vector& rpy, double& timestamp) const override;
+#endif
 };
 
 #endif // YARP_DEV_IMU_NWC_ROS2_H
