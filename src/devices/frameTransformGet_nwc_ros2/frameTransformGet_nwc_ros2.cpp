@@ -96,9 +96,9 @@ void FrameTransformGet_nwc_ros2::frameTransformStaticGet_callback(const tf2_msgs
 
 void FrameTransformGet_nwc_ros2::ros2TransformToYARP(const geometry_msgs::msg::TransformStamped& input, yarp::math::FrameTransform& output, bool isStatic)
 {
-    output.translation.tX = input.transform.translation.x;
-    output.translation.tY = input.transform.translation.y;
-    output.translation.tZ = input.transform.translation.z;
+    output.translation.t_x = input.transform.translation.x;
+    output.translation.t_y = input.transform.translation.y;
+    output.translation.t_z = input.transform.translation.z;
 
     output.rotation.w() = input.transform.rotation.w;
     output.rotation.x() = input.transform.rotation.x;

@@ -240,7 +240,6 @@ bool RgbdSensor_nws_ros2::setCamInfo(sensor_msgs::msg::CameraInfo& cameraInfo,
                                      const std::string& frame_id,
                                      const SensorType& sensorType)
 {
-    double phyF = 0.0;
     double fx = 0.0;
     double fy = 0.0;
     double cx = 0.0;
@@ -253,8 +252,7 @@ bool RgbdSensor_nws_ros2::setCamInfo(sensor_msgs::msg::CameraInfo& cameraInfo,
 
     std::string                  distModel;
     std::string currentSensor;
-    yarp::os::Property                camData;
-    std::vector<param<double> >  parVector;
+    yarp::sig::IntrinsicParams   camData;
     bool                    ok;
 
     currentSensor = sensorType == COLOR_SENSOR ? "Rgb" : "Depth";
@@ -266,35 +264,20 @@ bool RgbdSensor_nws_ros2::setCamInfo(sensor_msgs::msg::CameraInfo& cameraInfo,
         return false;
     }
 
-    if(!camData.check("distortionModel"))
-    {
-        yCWarning(RGBDSENSOR_NWS_ROS2) << "Missing distortion model";
-        return false;
-    }
+    // Same mapping used by yarp::sig::IntrinsicParams::toProperty() before YARP 4.1
+    distModel = camData.distortionModel.type == yarp::sig::CameraDistortionType::YARP_PLUMB_BOB ? "plumb_bob" : "none";
 
-    distModel = camData.find("distortionModel").asString();
-
-    parVector.emplace_back(phyF,"physFocalLength");
-    parVector.emplace_back(fx,"focalLengthX");
-    parVector.emplace_back(fy,"focalLengthY");
-    parVector.emplace_back(cx,"principalPointX");
-    parVector.emplace_back(cy,"principalPointY");
-
+    fx = camData.focalLengthX;
+    fy = camData.focalLengthY;
+    cx = camData.principalPointX;
+    cy = camData.principalPointY;
     if (distModel != "none")
     {
-        parVector.emplace_back(k1,"k1");
-        parVector.emplace_back(k2,"k2");
-        parVector.emplace_back(t1,"t1");
-        parVector.emplace_back(t2,"t2");
-        parVector.emplace_back(k3,"k3");
-    }
-
-    for(auto& par : parVector) {
-        if(!camData.check(par.parname)) {
-            yCWarning(RGBDSENSOR_NWS_ROS2) << "Driver has not the param:" << par.parname;
-            return false;
-        }
-        *(par.var) = camData.find(par.parname).asFloat64();
+        k1 = camData.distortionModel.k1;
+        k2 = camData.distortionModel.k2;
+        t1 = camData.distortionModel.t1;
+        t2 = camData.distortionModel.t2;
+        k3 = camData.distortionModel.k3;
     }
 
     cameraInfo.header.frame_id      = frame_id;

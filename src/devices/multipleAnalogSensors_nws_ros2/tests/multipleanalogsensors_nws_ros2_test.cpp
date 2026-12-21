@@ -63,7 +63,8 @@ TEST_CASE("dev::MultipleAnalogSensors_nws_ros2_test", "[yarp::dev]")
 
         yarp::dev::IOrientationSensors* orientSens;
         REQUIRE(imuSensor.view(orientSens)); // IOrientationSensors of fakeIMU correctly opened
-        int nrOfSensors = orientSens->getNrOfOrientationSensors();
+        size_t nrOfSensors = 0;
+        CHECK(orientSens->getNrOfOrientationSensors(nrOfSensors));
         CHECK(nrOfSensors == 1); // getNrOfOrientationSensors of fakeIMU works correctly
 
         Property pWrapper;

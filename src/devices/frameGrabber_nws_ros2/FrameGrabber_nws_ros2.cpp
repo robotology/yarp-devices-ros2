@@ -224,69 +224,29 @@ void FrameGrabber_nws_ros2::run()
     }
 }
 
-namespace {
-template <class T>
-struct param
-{
-    param(T& inVar, std::string inName) :
-        var(&inVar),
-        parname(std::move(inName))
-    {
-    }
-    T*              var;
-    std::string     parname;
-};
-} // namespace
-
 bool FrameGrabber_nws_ros2::setCamInfo(sensor_msgs::msg::CameraInfo& cameraInfo)
 {
-    yarp::os::Property camData;
+    yarp::sig::IntrinsicParams camData;
     if (!iRgbVisualParams->getRgbIntrinsicParam(camData)) {
         yCErrorThreadOnce(FRAMEGRABBER_NWS_ROS2) << "Unable to get intrinsic param from rgb sensor!";
         return false;
     }
 
-    if (!camData.check("distortionModel")) {
-        yCWarning(FRAMEGRABBER_NWS_ROS2) << "Missing distortion model";
-        return false;
-    }
-
-    std::string distModel = camData.find("distortionModel").asString();
-    if (distModel != "plumb_bob") {
+    if (camData.distortionModel.type != yarp::sig::CameraDistortionType::YARP_PLUMB_BOB) {
         yCError(FRAMEGRABBER_NWS_ROS2) << "Distortion model not supported";
         return false;
     }
+    std::string distModel = "plumb_bob";
 
-    double phyF = 0.0;
-    double fx = 0.0;
-    double fy = 0.0;
-    double cx = 0.0;
-    double cy = 0.0;
-    double k1 = 0.0;
-    double k2 = 0.0;
-    double t1 = 0.0;
-    double t2 = 0.0;
-    double k3 = 0.0;
-
-    std::vector<param<double>> parVector;
-    parVector.emplace_back(phyF,"physFocalLength");
-    parVector.emplace_back(fx,"focalLengthX");
-    parVector.emplace_back(fy,"focalLengthY");
-    parVector.emplace_back(cx,"principalPointX");
-    parVector.emplace_back(cy,"principalPointY");
-    parVector.emplace_back(k1,"k1");
-    parVector.emplace_back(k2,"k2");
-    parVector.emplace_back(t1,"t1");
-    parVector.emplace_back(t2,"t2");
-    parVector.emplace_back(k3,"k3");
-
-    for(auto& par : parVector) {
-        if(!camData.check(par.parname)) {
-            yCWarning(FRAMEGRABBER_NWS_ROS2) << "Driver has not the param:" << par.parname;
-            return false;
-        }
-        *(par.var) = camData.find(par.parname).asFloat64();
-    }
+    double fx = camData.focalLengthX;
+    double fy = camData.focalLengthY;
+    double cx = camData.principalPointX;
+    double cy = camData.principalPointY;
+    double k1 = camData.distortionModel.k1;
+    double k2 = camData.distortionModel.k2;
+    double t1 = camData.distortionModel.t1;
+    double t2 = camData.distortionModel.t2;
+    double k3 = camData.distortionModel.k3;
 
     cameraInfo.header.frame_id      = m_frame_id;
 //     cameraInfo.header.stamp.sec     = static_cast<int>(m_stamp.getTime()); // FIXME
