@@ -123,9 +123,9 @@ void FrameTransformSet_nwc_ros2::yarpTransformToROS2Transform(const yarp::math::
     geometry_msgs::msg::Vector3 tempTransl;
     geometry_msgs::msg::Quaternion tempRotation;
 
-    tempTransl.x = input.translation.tX;
-    tempTransl.y = input.translation.tY;
-    tempTransl.z = input.translation.tZ;
+    tempTransl.x = input.translation.t_x;
+    tempTransl.y = input.translation.t_y;
+    tempTransl.z = input.translation.t_z;
 
     tempRotation.w = input.rotation.w();
     tempRotation.x = input.rotation.x();
