@@ -139,7 +139,7 @@ TEST_CASE("dev::MultipleAnalogSensors_nwc_ros2_test", "[yarp::dev]")
 
         // Test IOrientationSensors
         yarp::sig::Vector orient(3);
-        gotSensNum = iTestOrient->getNrOfOrientationSensors();
+        REQUIRE(iTestOrient->getNrOfOrientationSensors(gotSensNum));
         REQUIRE(gotSensNum==1);
         REQUIRE(iTestOrient->getOrientationSensorName(0,gotSensName));
         REQUIRE(gotSensName==sensor_name);
@@ -152,7 +152,7 @@ TEST_CASE("dev::MultipleAnalogSensors_nwc_ros2_test", "[yarp::dev]")
 
         // Test IThreeAxisGyroscopes
         yarp::sig::Vector angSpeed(3);
-        gotSensNum = iTestGyro->getNrOfThreeAxisGyroscopes();
+        REQUIRE(iTestGyro->getNrOfThreeAxisGyroscopes(gotSensNum));
         REQUIRE(gotSensNum==1);
         REQUIRE(iTestGyro->getThreeAxisGyroscopeName(0,gotSensName));
         REQUIRE(gotSensName==sensor_name);
@@ -165,7 +165,7 @@ TEST_CASE("dev::MultipleAnalogSensors_nwc_ros2_test", "[yarp::dev]")
 
         // Test IThreeAxisLinearAccelerometers
         yarp::sig::Vector linAccel(3);
-        gotSensNum = iTestAccel->getNrOfThreeAxisLinearAccelerometers();
+        REQUIRE(iTestAccel->getNrOfThreeAxisLinearAccelerometers(gotSensNum));
         REQUIRE(gotSensNum==1);
         REQUIRE(iTestAccel->getThreeAxisLinearAccelerometerName(0,gotSensName));
         REQUIRE(gotSensName==sensor_name);
